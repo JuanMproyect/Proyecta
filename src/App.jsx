@@ -13,7 +13,7 @@ const Icono = ({ d }) => (
 );
 
 export default function App() {
-  const { usuario, salir, datos, errorDatos, tutoriaDe, firebaseActivo } = useEstado();
+  const { usuario, salir, datos, errorDatos, tutoriaDe, firebaseActivo, aviso, cerrarAviso } = useEstado();
   if (usuario === undefined) return <div className="vacio">Verificando la sesión…</div>;
   if (!usuario) return <Login />;
 
@@ -37,6 +37,12 @@ export default function App() {
       </nav>
       <main className="contenido">
         {errorDatos && <div className="aviso demo" role="alert">{errorDatos}</div>}
+        {aviso && (
+          <div className="aviso error" role="alert">
+            <span>{aviso}</span>
+            <button type="button" className="boton secundario chico" onClick={cerrarAviso}>Cerrar</button>
+          </div>
+        )}
         {!datos && !errorDatos && <div className="vacio">Cargando datos del período…</div>}
         {datos && (
           <Routes>
