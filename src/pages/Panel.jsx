@@ -62,8 +62,9 @@ export default function Panel() {
         </div>
       </section>
 
-      <div className="rejilla-2">
-        <section className="hoja bloque">
+      <div className="row g-3">
+        <div className="col-12 col-xl-6">
+        <section className="hoja bloque h-100">
           <h2>Riesgo por área</h2>
           <p className="muted small">Porcentaje de matrículas del período en cada nivel de riesgo.</p>
           <div style={{ height: 270 }}>
@@ -80,8 +81,10 @@ export default function Panel() {
             </ResponsiveContainer>
           </div>
         </section>
+        </div>
 
-        <section className="hoja bloque">
+        <div className="col-12 col-xl-6">
+        <section className="hoja bloque h-100">
           <h2>Matrículas que no aprobaron, por período</h2>
           <p className="muted small">Incluye reprobados, retiros y abandonos. El período en curso muestra la estimación de la semana 5.</p>
           <div style={{ height: 270 }}>
@@ -98,25 +101,26 @@ export default function Panel() {
             </ResponsiveContainer>
           </div>
         </section>
+        </div>
       </div>
 
-      <section className="hoja" style={{ marginTop: 18 }}>
+      <section className="hoja hoja-lista" style={{ marginTop: 18 }}>
         <div className="bloque" style={{ paddingBottom: 6 }}>
           <h2>Secciones que más necesitan apoyo</h2>
           <p className="muted small">Ordenadas por la proporción de estudiantes con nota estimada menor a 65. <Link to="/secciones">Ver todas las secciones</Link></p>
         </div>
         <div className="tabla-envoltura">
-          <table>
+          <table className="tabla-tarjetas">
             <thead><tr><th>Sección</th><th>Asignatura</th><th>Modalidad</th><th className="der">Estudiantes</th><th className="der">En riesgo</th><th className="der">Nota estimada promedio</th></tr></thead>
             <tbody>
               {r.criticas.map((s) => (
                 <tr key={s.id} className="clic" onClick={() => navegar(`/secciones/${s.id}`)}>
-                  <td><Link to={`/secciones/${s.id}`} onClick={(e) => e.stopPropagation()}>{s.codigo}</Link></td>
-                  <td>{meta.nombresAsignaturas[s.asignatura] ?? s.asignatura}</td>
-                  <td>{s.modalidad}</td>
-                  <td className="der num">{s.estudiantes}</td>
-                  <td className="der num">{s.enRiesgo} ({(100 * s.pct).toFixed(0)} %)</td>
-                  <td className="der num">{s.promedio.toFixed(1)}</td>
+                  <td className="c-titulo"><Link to={`/secciones/${s.id}`} onClick={(e) => e.stopPropagation()}>{s.codigo}</Link></td>
+                  <td className="c-ancha">{meta.nombresAsignaturas[s.asignatura] ?? s.asignatura}</td>
+                  <td className="c-esquina c-modalidad">{s.modalidad}</td>
+                  <td className="der num" data-label="Estudiantes">{s.estudiantes}</td>
+                  <td className="der num" data-label="En riesgo">{s.enRiesgo} ({(100 * s.pct).toFixed(0)} %)</td>
+                  <td className="der num" data-label="Promedio">{s.promedio.toFixed(1)}</td>
                 </tr>
               ))}
             </tbody>
