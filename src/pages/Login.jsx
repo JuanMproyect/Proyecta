@@ -36,11 +36,11 @@ export default function Login() {
             <div className="aviso demo">Modo demostración: escribe cualquier correo y entra. Las tutorías que asignes se guardan solo en este navegador.</div>
           )}
           <label>Correo institucional
-            <input type="email" required={firebaseActivo} autoComplete="username" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="docente@universidadhorizonte.hn" />
+            <input type="email" className="form-control" required={firebaseActivo} autoComplete="username" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="docente@universidadhorizonte.hn" />
           </label>
           {firebaseActivo && (
             <label>Contraseña
-              <input type="password" required autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} />
+              <input type="password" className="form-control" required autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} />
             </label>
           )}
           {error && <p className="error" role="alert">{error}</p>}
