@@ -1,0 +1,126 @@
+{
+ "periodoActual": "2026-Q2",
+ "semana": 5,
+ "semanasPeriodo": 11,
+ "notaMinima": 65,
+ "generado": "2026-12-06",
+ "origenEstimaciones": "knime",
+ "maeModelo": 5.53,
+ "modelos": [
+  {
+   "nombre": "Duplicar el I Parcial",
+   "tipo": "Regla",
+   "mae": 13.81,
+   "rmse": 17.18,
+   "r2": 0.027,
+   "recall": 0.932,
+   "precision": 0.514
+  },
+  {
+   "nombre": "Mantener el % de la semana 5",
+   "tipo": "Regla",
+   "mae": 6.19,
+   "rmse": 8.68,
+   "r2": 0.751,
+   "recall": 0.758,
+   "precision": 0.835
+  },
+  {
+   "nombre": "Regresión lineal",
+   "tipo": "Modelo",
+   "mae": 5.94,
+   "rmse": 7.73,
+   "r2": 0.803,
+   "recall": 0.851,
+   "precision": 0.8
+  },
+  {
+   "nombre": "Random Forest",
+   "tipo": "Modelo",
+   "mae": 6.11,
+   "rmse": 7.88,
+   "r2": 0.795,
+   "recall": 0.824,
+   "precision": 0.802
+  },
+  {
+   "nombre": "Gradient Boosted Trees (principal)",
+   "tipo": "Modelo",
+   "mae": 5.53,
+   "rmse": 7.26,
+   "r2": 0.826,
+   "recall": 0.834,
+   "precision": 0.817
+  }
+ ],
+ "simulador": {
+  "puntos_por_tutoria": 1.75,
+  "puntos_por_10pct_asistencia": 1.43,
+  "puntos_por_10pct_entregas": 0.16,
+  "max_tutorias": 8
+ },
+ "importancia": [
+  {
+   "variable": "pct_puntos_sem5",
+   "importancia": 0.924
+  },
+  {
+   "variable": "pct_examen_I",
+   "importancia": 0.023
+  },
+  {
+   "variable": "reprobadas_previas",
+   "importancia": 0.021
+  },
+  {
+   "variable": "promedio_bachillerato",
+   "importancia": 0.009
+  },
+  {
+   "variable": "tasa_asistencia_sem5",
+   "importancia": 0.007
+  },
+  {
+   "variable": "horas_trabajo_semana",
+   "importancia": 0.004
+  },
+  {
+   "variable": "tasa_entrega_sem5",
+   "importancia": 0.003
+  },
+  {
+   "variable": "edad",
+   "importancia": 0.002
+  }
+ ],
+ "nombresAsignaturas": {
+  "MAT101": "Introducción al Álgebra",
+  "MAT102": "Álgebra",
+  "MAT103": "Geometría y Trigonometría",
+  "MAT109": "Cálculo I",
+  "MAT105": "Álgebra Lineal",
+  "MAT301": "Estadística I",
+  "FIS201": "Física I",
+  "QUI101": "Química General",
+  "LCC104": "Ofimática Avanzada",
+  "PRO101": "Programación I",
+  "BDD201": "Bases de Datos I",
+  "RED201": "Redes I",
+  "EIE1": "Inglés I",
+  "EIE2": "Inglés II",
+  "ESP103": "Comunicación Oral y Escrita",
+  "HIS101": "Historia de Honduras",
+  "SOS101": "Sociología",
+  "FIL101": "Filosofía",
+  "ADM102": "Administración I",
+  "CON101": "Contabilidad I"
+ },
+ "entrenamiento": {
+  "periodos": "2025-Q1 a 2025-Q4",
+  "n": 9079
+ },
+ "prueba": {
+  "periodos": "2026-Q1 y 2026-Q2",
+  "n": 6019
+ }
+}
