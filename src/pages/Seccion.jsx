@@ -5,7 +5,8 @@ import { Encabezado, LeyendaNota, NotaBar, Riesgo } from '../components/ui.jsx';
 
 export default function Seccion() {
   const { id } = useParams();
-  const { datos, tutoriaDe, asignarTutoria } = useEstado();
+  const { datos, tutoriaDe, asignarTutoria, asignarVarias, guardando } = useEstado();
+  const [asignandoTodos, setAsignandoTodos] = useState(false);
   const navegar = useNavigate();
   const [soloRiesgo, setSoloRiesgo] = useState(false);
   const sec = datos.porSeccion.get(Number(id));
@@ -21,9 +22,9 @@ export default function Seccion() {
     <>
       <Encabezado titulo={nombre} migas={<><Link to="/secciones">Secciones</Link> / {sec.codigo}</>}
         texto={`${sec.modalidad}, ${sec.estudiantes} estudiantes. ${sec.enRiesgo} con nota estimada menor a 65 y ${sec.atencion} en atención (65 a 74).`}>
-        <button type="button" className="boton" disabled={pendientes.length === 0}
-          onClick={() => pendientes.forEach((e) => asignarTutoria(e))}>
-          {pendientes.length ? `Asignar tutoría a ${pendientes.length} en riesgo` : 'Todos los estudiantes en riesgo tienen tutoría'}
+        <button type="button" className="boton" disabled={pendientes.length === 0 || asignandoTodos}
+          onClick={async () => { setAsignandoTodos(true); await asignarVarias(pendientes); setAsignandoTodos(false); }}>
+          {asignandoTodos ? 'Asignando…' : pendientes.length ? `Asignar tutoría a ${pendientes.length} en riesgo` : 'Todos los estudiantes en riesgo tienen tutoría'}
         </button>
       </Encabezado>
 
@@ -54,8 +55,8 @@ export default function Seccion() {
                     <td className="der num">{e.asistencia === null ? <span className="muted">Virtual</span> : pct(e.asistencia)}</td>
                     <td className="der num">{pct(e.entregas)}</td>
                     <td onClick={(ev) => ev.stopPropagation()}>
-                      {t ? <span className="small">{t.estado}</span>
-                        : e.riesgo !== 'bajo' ? <button type="button" className="boton secundario chico" onClick={() => asignarTutoria(e)}>Asignar</button>
+                      {t ? <span className="etiqueta-tutoria">{t.estado} ({t.sesiones} ses.)</span>
+                        : e.riesgo !== 'bajo' ? <button type="button" className="boton chico" disabled={guardando.has(e.id)} onClick={() => asignarTutoria(e)}>{guardando.has(e.id) ? 'Guardando…' : 'Asignar'}</button>
                           : <span className="muted small">No necesita</span>}
                     </td>
                   </tr>
