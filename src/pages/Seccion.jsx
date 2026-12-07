@@ -28,18 +28,18 @@ export default function Seccion() {
         </button>
       </Encabezado>
 
-      <section className="hoja">
+      <section className="hoja hoja-lista">
         <div className="bloque" style={{ paddingBottom: 8 }}>
           <div className="filtros" style={{ marginBottom: 4, justifyContent: 'space-between' }}>
-            <label><input type="checkbox" checked={soloRiesgo} onChange={(e) => setSoloRiesgo(e.target.checked)} /> Mostrar solo en riesgo y atención</label>
+            <div className="form-check mb-0"><input className="form-check-input" id="solo-riesgo" type="checkbox" checked={soloRiesgo} onChange={(e) => setSoloRiesgo(e.target.checked)} /><label className="form-check-label" htmlFor="solo-riesgo">Mostrar solo en riesgo y atención</label></div>
             <span className="muted small">Ordenados de menor a mayor nota estimada</span>
           </div>
           <LeyendaNota />
         </div>
         <div className="tabla-envoltura">
-          <table>
+          <table className="tabla-tarjetas cols-4">
             <thead>
-              <tr><th>Cuenta</th><th style={{ width: '32%' }}>Nota final estimada</th><th className="der">Estimada</th><th>Riesgo</th>
+              <tr><th>Cuenta</th><th className="col-barra">Nota final estimada</th><th className="der">Estimada</th><th>Riesgo</th>
                 <th className="der">Semana 5</th><th className="der">Asistencia</th><th className="der">Entregas</th><th>Tutoría</th></tr>
             </thead>
             <tbody>
@@ -47,14 +47,14 @@ export default function Seccion() {
                 const t = tutoriaDe.get(e.id);
                 return (
                   <tr key={e.id} className="clic" onClick={() => navegar(`/estudiantes/${e.id}`)}>
-                    <td><Link to={`/estudiantes/${e.id}`} onClick={(ev) => ev.stopPropagation()}>{e.cuenta}</Link></td>
-                    <td><NotaBar est={e} /></td>
-                    <td className="der num"><strong>{e.estimada.toFixed(0)}</strong></td>
-                    <td><Riesgo nivel={e.riesgo} /></td>
-                    <td className="der num">{pct(e.pct5)}</td>
-                    <td className="der num">{e.asistencia === null ? <span className="muted">Virtual</span> : pct(e.asistencia)}</td>
-                    <td className="der num">{pct(e.entregas)}</td>
-                    <td onClick={(ev) => ev.stopPropagation()}>
+                    <td className="c-titulo"><Link to={`/estudiantes/${e.id}`} onClick={(ev) => ev.stopPropagation()}>{e.cuenta}</Link></td>
+                    <td className="col-barra c-barra"><NotaBar est={e} /></td>
+                    <td className="der num" data-label="Estimada"><strong>{e.estimada.toFixed(0)}</strong></td>
+                    <td className="c-esquina"><Riesgo nivel={e.riesgo} /></td>
+                    <td className="der num" data-label="Semana 5">{pct(e.pct5)}</td>
+                    <td className="der num" data-label="Asistencia">{e.asistencia === null ? <span className="muted">Virtual</span> : pct(e.asistencia)}</td>
+                    <td className="der num" data-label="Entregas">{pct(e.entregas)}</td>
+                    <td className="c-accion" onClick={(ev) => ev.stopPropagation()}>
                       {t ? <span className="etiqueta-tutoria">{t.estado} ({t.sesiones} ses.)</span>
                         : e.riesgo !== 'bajo' ? <button type="button" className="boton chico" disabled={guardando.has(e.id)} onClick={() => asignarTutoria(e)}>{guardando.has(e.id) ? 'Guardando…' : 'Asignar'}</button>
                           : <span className="muted small">No necesita</span>}
