@@ -20,6 +20,8 @@ export function ProveedorEstado({ children }) {
   const [errorDatos, setErrorDatos] = useState(null);
   const [usuario, setUsuario] = useState(undefined); // undefined = verificando
   const [tutorias, setTutorias] = useState([]);
+  const [guardando, setGuardando] = useState(() => new Set());   // matrículas que se están guardando
+  const [aviso, setAviso] = useState(null);                       // error visible (por ejemplo, permisos de Firestore)
 
   // ---- datos publicados (public/data/*.json)
   useEffect(() => {
@@ -53,37 +55,79 @@ export function ProveedorEstado({ children }) {
   useEffect(() => {
     if (!usuario) { setTutorias([]); return undefined; }
     if (firebaseActivo) {
-      return onSnapshot(collection(db, 'tutorias'), (snap) =>
-        setTutorias(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+      return onSnapshot(collection(db, 'tutorias'),
+        (snap) => { setTutorias(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setAviso(null); },
+        (err) => setAviso(explicarError(err, 'leer las tutorías')));
     }
     setTutorias(leerLocal(CLAVE_DEMO, []));
     return undefined;
   }, [usuario]);
 
+  const marcar = (ids, activo) => setGuardando((prev) => {
+    const n = new Set(prev); ids.forEach((i) => (activo ? n.add(i) : n.delete(i))); return n;
+  });
+
   const asignarTutoria = useCallback(async (est, sesiones = 4) => {
     const nueva = { matriculaId: est.id, cuenta: est.cuenta, asignatura: est.asignatura, area: est.area, seccion: est.seccion,
       sesiones, estado: 'Asignada', estimadaAlAsignar: est.estimada, asignadaPor: usuario?.correo ?? '' };
-    if (firebaseActivo) { await addDoc(collection(db, 'tutorias'), { ...nueva, creada: serverTimestamp() }); return; }
+    if (firebaseActivo) {
+      marcar([est.id], true);
+      try { await addDoc(collection(db, 'tutorias'), { ...nueva, creada: serverTimestamp() }); setAviso(null); return true; }
+      catch (err) { setAviso(explicarError(err, 'asignar la tutoría')); return false; }
+      finally { marcar([est.id], false); }
+    }
     setTutorias((prev) => { const t = [...prev, { ...nueva, id: `demo-${est.id}-${Date.now()}`, creada: new Date().toISOString() }]; guardarLocal(CLAVE_DEMO, t); return t; });
+    return true;
   }, [usuario]);
 
+  // Asigna a varios estudiantes; si Firestore rechaza el primero, no insiste con el resto.
+  const asignarVarias = useCallback(async (lista, sesiones = 4) => {
+    for (const est of lista) { const ok = await asignarTutoria(est, sesiones); if (!ok) return false; }
+    return true;
+  }, [asignarTutoria]);
+
   const actualizarTutoria = useCallback(async (id, cambios) => {
-    if (firebaseActivo) { await updateDoc(doc(db, 'tutorias', id), cambios); return; }
+    if (firebaseActivo) {
+      try { await updateDoc(doc(db, 'tutorias', id), cambios); setAviso(null); }
+      catch (err) { setAviso(explicarError(err, 'actualizar la tutoría')); }
+      return;
+    }
     setTutorias((prev) => { const t = prev.map((x) => (x.id === id ? { ...x, ...cambios } : x)); guardarLocal(CLAVE_DEMO, t); return t; });
   }, []);
 
   const quitarTutoria = useCallback(async (id) => {
-    if (firebaseActivo) { await deleteDoc(doc(db, 'tutorias', id)); return; }
+    if (firebaseActivo) {
+      try { await deleteDoc(doc(db, 'tutorias', id)); setAviso(null); }
+      catch (err) { setAviso(explicarError(err, 'quitar la tutoría')); }
+      return;
+    }
     setTutorias((prev) => { const t = prev.filter((x) => x.id !== id); guardarLocal(CLAVE_DEMO, t); return t; });
   }, []);
 
   const tutoriaDe = useMemo(() => new Map(tutorias.map((t) => [t.matriculaId, t])), [tutorias]);
 
-  const valor = { datos, errorDatos, usuario, entrar, salir, tutorias, tutoriaDe, asignarTutoria, actualizarTutoria, quitarTutoria, firebaseActivo };
+  const valor = { datos, errorDatos, usuario, entrar, salir, tutorias, tutoriaDe, asignarTutoria, asignarVarias, actualizarTutoria, quitarTutoria,
+    guardando, aviso, cerrarAviso: () => setAviso(null), firebaseActivo };
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
 
 export const useEstado = () => useContext(Ctx);
+
+// Traduce los errores de Firebase a un mensaje con la solución.
+function explicarError(err, accion) {
+  const codigo = err?.code ?? '';
+  if (codigo === 'permission-denied') {
+    return `No se pudo ${accion}: Firestore rechazó la operación por permisos. Falta publicar las reglas de seguridad `
+      + '(consola de Firebase > Firestore Database > Reglas: pega el contenido de firestore.rules y publica, '
+      + 'o ejecuta "firebase deploy --only firestore:rules").';
+  }
+  if (codigo === 'not-found' || codigo === 'failed-precondition') {
+    return `No se pudo ${accion}: el proyecto de Firebase todavía no tiene base de datos Firestore. Créala en la consola (Firestore Database > Crear base de datos).`;
+  }
+  if (codigo === 'unauthenticated') return `No se pudo ${accion}: la sesión expiró. Cierra sesión y vuelve a entrar.`;
+  if (codigo === 'unavailable') return `No se pudo ${accion}: no hay conexión con Firebase. Revisa tu internet y vuelve a intentarlo.`;
+  return `No se pudo ${accion} (${codigo || err?.message || 'error desconocido'}).`;
+}
 
 // ---- utilidades compartidas
 export const pct = (x, dec = 0) => (x === null || x === undefined ? 'Sin dato' : `${(x * 100).toFixed(dec)} %`);
