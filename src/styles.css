@@ -165,6 +165,7 @@ input[type='range'] { width: 100%; accent-color: var(--pizarra); }
 
 .aviso { padding: 10px 14px; border-radius: var(--radio-s); background: #eef4f2; border: 1px solid var(--linea); font-size: 0.9rem; }
 .aviso.demo { background: var(--medio-fondo); border-color: #f2d48a; color: var(--medio-texto); }
+.aviso.error { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; background: #fdecec; border-color: #f3b4b4; color: #8a1f1f; position: sticky; top: 8px; z-index: 5; }
 .vacio { padding: 30px; text-align: center; color: var(--tinta-2); }
 
 /* ficha del estudiante */
@@ -203,3 +204,4 @@ input[type='range'] { width: 100%; accent-color: var(--pizarra); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .rejilla-2 > *, .rejilla-3 > *, .rejilla-tutorias > *, .pila > * { min-width: 0; }
+.etiqueta-tutoria { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #e3f2e6; color: #1d6b2c; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
