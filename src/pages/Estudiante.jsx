@@ -28,8 +28,9 @@ export default function Estudiante() {
         <Riesgo nivel={e.riesgo} />
       </Encabezado>
 
-      <div className="rejilla-2">
-        <section className="hoja bloque">
+      <div className="row g-3">
+        <div className="col-12 col-xl-6">
+        <section className="hoja bloque h-100">
           <h2>Nota final estimada</h2>
           <p className="muted small">Calculada con lo que se sabe al cierre de la semana 5.</p>
           <div className="estimacion" style={{ margin: '14px 0 6px' }}>
@@ -37,7 +38,7 @@ export default function Estudiante() {
             <span className="muted">entre {Math.max(0, e.estimada - datos.meta.maeModelo).toFixed(0)} y {Math.min(100, e.estimada + datos.meta.maeModelo).toFixed(0)} puntos</span>
           </div>
           <NotaBar est={e} grande />
-          <LeyendaNota />
+          <LeyendaNota conMargen />
           <dl className="datos-lista" style={{ marginTop: 18 }}>
             <div><dt>Puntos ganados hasta la semana 5</dt><dd className="num">{e.puntos5.toFixed(1)} de {e.posibles5.toFixed(1)} posibles ({pct(e.pct5)})</dd></div>
             <div><dt>Examen del I Parcial</dt><dd className="num">{pct(e.examen1)}</dd></div>
@@ -48,19 +49,21 @@ export default function Estudiante() {
             <div><dt>Trabaja</dt><dd>{e.trabaja === 'Sí' ? `Sí, ${e.horas} horas por semana` : 'No'}</dd></div>
           </dl>
         </section>
+        </div>
 
-        <section className="hoja bloque">
+        <div className="col-12 col-xl-6">
+        <section className="hoja bloque h-100">
           <h2>¿Qué pasa si…?</h2>
           <p className="muted small">Mueve los controles para ver cuánto podría cambiar la nota estimada. Es una referencia basada en estudiantes con un desempeño parecido en períodos anteriores, no una garantía.</p>
           <div style={{ margin: '18px 0 8px' }}>
             <label htmlFor="tut"><strong>Tutorías entre las semanas 6 y 10: {tutorias}</strong></label>
-            <input id="tut" type="range" min="0" max={sim.max_tutorias} value={tutorias} onChange={(ev) => setTutorias(Number(ev.target.value))} />
+            <input id="tut" className="form-range" type="range" min="0" max={sim.max_tutorias} value={tutorias} onChange={(ev) => setTutorias(Number(ev.target.value))} />
             <span className="muted small">Cada sesión se asocia con +{sim.puntos_por_tutoria.toFixed(1)} puntos en promedio.</span>
           </div>
           {maxAsis > 0 && (
             <div style={{ margin: '14px 0 8px' }}>
               <label htmlFor="asis"><strong>Subir la asistencia en {asistenciaExtra} puntos porcentuales</strong></label>
-              <input id="asis" type="range" min="0" max={maxAsis} step="5" value={Math.min(asistenciaExtra, maxAsis)} onChange={(ev) => setAsistenciaExtra(Number(ev.target.value))} />
+              <input id="asis" className="form-range" type="range" min="0" max={maxAsis} step="5" value={Math.min(asistenciaExtra, maxAsis)} onChange={(ev) => setAsistenciaExtra(Number(ev.target.value))} />
               <span className="muted small">Hoy asiste al {pct(e.asistencia)} de las sesiones.</span>
             </div>
           )}
@@ -80,6 +83,7 @@ export default function Estudiante() {
             <Link className="boton secundario" to="/tutorias">Ver tutorías</Link>
           </div>
         </section>
+        </div>
       </div>
     </>
   );
