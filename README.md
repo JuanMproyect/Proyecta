@@ -5,7 +5,9 @@ Al cierre de la semana 5 (I Parcial) muestra la **nota final estimada** de cada 
 
 > Universidad Horizonte es una institución ficticia; todos los datos son simulados y calibrados con reglamentos y cifras publicadas.
 
-**Autor:** Juan Ramon Morel Madrid (62311926) · **Docente:** Ing. Naomy Zoey Ríos Reyes · **Sección:** 773
+**Web publicada:** https://proyecta-ceutec.web.app
+
+**Autor:** Juan Ramón Morel Madrid (62311926) · **Docente:** Ing. Naomy Zoey Ríos Reyes · **Sección:** 773
 
 ## Cómo se generan los datos que muestra la web
 
