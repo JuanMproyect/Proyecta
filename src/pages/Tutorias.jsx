@@ -14,14 +14,18 @@ function descargarCSV(filas, nombres) {
 }
 
 export default function Tutorias() {
-  const { datos, tutorias, tutoriaDe, asignarTutoria, actualizarTutoria, quitarTutoria } = useEstado();
+  const { datos, tutorias, tutoriaDe, asignarTutoria, asignarVarias, actualizarTutoria, quitarTutoria, guardando } = useEstado();
+  const [texto, setTexto] = useState('');
+  const [asignandoVarios, setAsignandoVarios] = useState(false);
+  const codigoSeccion = (id) => datos.porSeccion.get(id)?.codigo ?? '';
   const { meta } = datos;
   const [area, setArea] = useState('');
   const [mostrar, setMostrar] = useState(15);
 
   const cola = useMemo(() => datos.estudiantes
     .filter((e) => e.riesgo === 'alto' && !tutoriaDe.has(e.id) && (!area || e.area === area))
-    .sort((a, b) => prioridad(b) - prioridad(a)), [datos, tutoriaDe, area]);
+    .filter((e) => { const t = texto.trim().toLowerCase(); return !t || String(e.cuenta).includes(t) || codigoSeccion(e.seccion).toLowerCase().includes(t); })
+    .sort((a, b) => prioridad(b) - prioridad(a)), [datos, tutoriaDe, area, texto]);
 
   const cargaArea = useMemo(() => {
     const m = {};
@@ -44,27 +48,29 @@ export default function Tutorias() {
               <label>Área
                 <select value={area} onChange={(e) => setArea(e.target.value)}><option value="">Todas</option>{areas.map((a) => <option key={a}>{a}</option>)}</select>
               </label>
-              <button type="button" className="boton secundario chico" disabled={!cola.length}
-                onClick={() => cola.slice(0, 10).forEach((e) => asignarTutoria(e))}>Asignar a los primeros 10</button>
+              <input type="search" placeholder="Buscar cuenta o sección (ej. MAT102-2026-Q2-06)" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Buscar cuenta o sección" style={{ minWidth: 300 }} />
+              <button type="button" className="boton secundario chico" disabled={!cola.length || asignandoVarios}
+                onClick={async () => { setAsignandoVarios(true); await asignarVarias(cola.slice(0, 10)); setAsignandoVarios(false); }}>
+                {asignandoVarios ? 'Asignando…' : 'Asignar a los primeros 10'}</button>
             </div>
           </div>
           <div className="tabla-envoltura">
             <table>
-              <thead><tr><th>Cuenta</th><th>Asignatura</th><th style={{ width: '28%' }}>Nota final estimada</th><th className="der">Estimada</th><th className="der">Asistencia</th><th className="der">Tutorías previas</th><th /></tr></thead>
+              <thead><tr><th>Cuenta</th><th>Asignatura y sección</th><th style={{ width: '26%' }}>Nota final estimada</th><th className="der">Estimada</th><th className="der">Asistencia</th><th className="der">Tutorías previas</th><th /></tr></thead>
               <tbody>
                 {cola.slice(0, mostrar).map((e) => (
                   <tr key={e.id}>
                     <td><Link to={`/estudiantes/${e.id}`}>{e.cuenta}</Link></td>
-                    <td>{meta.nombresAsignaturas[e.asignatura] ?? e.asignatura}<div className="muted small">{e.modalidad}</div></td>
+                    <td>{meta.nombresAsignaturas[e.asignatura] ?? e.asignatura}<div className="muted small"><Link to={`/secciones/${e.seccion}`}>{codigoSeccion(e.seccion)}</Link>, {e.modalidad}</div></td>
                     <td><NotaBar est={e} /></td><td className="der num"><strong>{e.estimada.toFixed(0)}</strong></td>
                     <td className="der num">{e.asistencia === null ? <span className="muted">Virtual</span> : pct(e.asistencia)}</td>
                     <td className="der num">{e.tutorias5}</td>
-                    <td><button type="button" className="boton chico" onClick={() => asignarTutoria(e)}>Asignar</button></td>
+                    <td><button type="button" className="boton chico" disabled={guardando.has(e.id)} onClick={() => asignarTutoria(e)}>{guardando.has(e.id) ? 'Guardando…' : 'Asignar'}</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {cola.length === 0 && <div className="vacio">Todos los estudiantes en riesgo{area ? ` de ${area}` : ''} ya tienen tutoría asignada.</div>}
+            {cola.length === 0 && <div className="vacio">{texto ? 'Ningún estudiante en riesgo sin tutoría coincide con la búsqueda.' : `Todos los estudiantes en riesgo${area ? ` de ${area}` : ''} ya tienen tutoría asignada.`}</div>}
             {cola.length > mostrar && <div className="bloque"><button type="button" className="boton secundario" onClick={() => setMostrar((m) => m + 15)}>Mostrar 15 más</button></div>}
           </div>
         </section>
@@ -91,14 +97,14 @@ export default function Tutorias() {
             </div>
             <div className="tabla-envoltura" style={{ maxHeight: 420 }}>
               <table>
-                <thead><tr><th>Cuenta</th><th>Asignatura</th><th className="der">Sesiones</th><th>Estado</th><th /></tr></thead>
+                <thead><tr><th>Cuenta</th><th>Asignatura y sección</th><th className="der">Sesiones</th><th>Estado</th><th /></tr></thead>
                 <tbody>
                   {tutorias.map((t) => {
                     const e = datos.porId.get(t.matriculaId);
                     return (
                       <tr key={t.id}>
                         <td><Link to={`/estudiantes/${t.matriculaId}`}>{t.cuenta}</Link>{e && <div className="muted small" style={{ whiteSpace: 'nowrap' }}>Estimada {e.estimada.toFixed(0)}</div>}</td>
-                        <td>{meta.nombresAsignaturas[t.asignatura] ?? t.asignatura}</td>
+                        <td>{meta.nombresAsignaturas[t.asignatura] ?? t.asignatura}<div className="muted small"><Link to={`/secciones/${t.seccion}`}>{codigoSeccion(t.seccion)}</Link></div></td>
                         <td className="der">
                           <select aria-label="Sesiones" value={t.sesiones} onChange={(ev) => actualizarTutoria(t.id, { sesiones: Number(ev.target.value) })}>
                             {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n}>{n}</option>)}
