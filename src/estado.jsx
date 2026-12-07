@@ -22,6 +22,13 @@ export function ProveedorEstado({ children }) {
   const [tutorias, setTutorias] = useState([]);
   const [guardando, setGuardando] = useState(() => new Set());   // matrículas que se están guardando
   const [aviso, setAviso] = useState(null);                       // error visible (por ejemplo, permisos de Firestore)
+  const [notificaciones, setNotificaciones] = useState([]);       // mensajes breves de confirmación (toasts)
+
+  const notificar = useCallback((titulo, texto = '', tipo = 'exito') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setNotificaciones((prev) => [...prev.slice(-3), { id, titulo, texto, tipo }]);
+  }, []);
+  const descartarNotificacion = useCallback((id) => setNotificaciones((prev) => prev.filter((n) => n.id !== id)), []);
 
   // ---- datos publicados (public/data/*.json)
   useEffect(() => {
@@ -67,47 +74,61 @@ export function ProveedorEstado({ children }) {
     const n = new Set(prev); ids.forEach((i) => (activo ? n.add(i) : n.delete(i))); return n;
   });
 
-  const asignarTutoria = useCallback(async (est, sesiones = 4) => {
+  const nombreAsignatura = useCallback((codigo) => datos?.meta.nombresAsignaturas[codigo] ?? codigo, [datos]);
+
+  /** Asigna una tutoría. Con { silencioso: true } no muestra la confirmación (la muestra quien asigna varias). */
+  const asignarTutoria = useCallback(async (est, sesiones = 4, { silencioso = false } = {}) => {
     const nueva = { matriculaId: est.id, cuenta: est.cuenta, asignatura: est.asignatura, area: est.area, seccion: est.seccion,
       sesiones, estado: 'Asignada', estimadaAlAsignar: est.estimada, asignadaPor: usuario?.correo ?? '' };
+    const confirmar = () => { if (!silencioso) notificar('Tutoría asignada', `Cuenta ${est.cuenta}, ${nombreAsignatura(est.asignatura)}: ${sesiones} sesiones.`); };
     if (firebaseActivo) {
       marcar([est.id], true);
-      try { await addDoc(collection(db, 'tutorias'), { ...nueva, creada: serverTimestamp() }); setAviso(null); return true; }
+      try { await addDoc(collection(db, 'tutorias'), { ...nueva, creada: serverTimestamp() }); setAviso(null); confirmar(); return true; }
       catch (err) { setAviso(explicarError(err, 'asignar la tutoría')); return false; }
       finally { marcar([est.id], false); }
     }
     setTutorias((prev) => { const t = [...prev, { ...nueva, id: `demo-${est.id}-${Date.now()}`, creada: new Date().toISOString() }]; guardarLocal(CLAVE_DEMO, t); return t; });
+    confirmar();
     return true;
-  }, [usuario]);
+  }, [usuario, notificar, nombreAsignatura]);
 
-  // Asigna a varios estudiantes; si Firestore rechaza el primero, no insiste con el resto.
+  // Asigna a varios estudiantes; si Firestore rechaza uno, se detiene. Muestra una sola confirmación al final.
   const asignarVarias = useCallback(async (lista, sesiones = 4) => {
-    for (const est of lista) { const ok = await asignarTutoria(est, sesiones); if (!ok) return false; }
-    return true;
-  }, [asignarTutoria]);
+    let hechas = 0;
+    for (const est of lista) {
+      const ok = await asignarTutoria(est, sesiones, { silencioso: true });
+      if (!ok) break;
+      hechas += 1;
+    }
+    if (hechas > 0) notificar(hechas === 1 ? 'Tutoría asignada' : `${hechas} tutorías asignadas`, `${sesiones} sesiones cada una.`);
+    return hechas === lista.length;
+  }, [asignarTutoria, notificar]);
 
   const actualizarTutoria = useCallback(async (id, cambios) => {
+    const texto = cambios.estado ? `Estado: ${cambios.estado}.` : `Sesiones: ${cambios.sesiones}.`;
     if (firebaseActivo) {
-      try { await updateDoc(doc(db, 'tutorias', id), cambios); setAviso(null); }
+      try { await updateDoc(doc(db, 'tutorias', id), cambios); setAviso(null); notificar('Tutoría actualizada', texto); }
       catch (err) { setAviso(explicarError(err, 'actualizar la tutoría')); }
       return;
     }
     setTutorias((prev) => { const t = prev.map((x) => (x.id === id ? { ...x, ...cambios } : x)); guardarLocal(CLAVE_DEMO, t); return t; });
-  }, []);
+    notificar('Tutoría actualizada', texto);
+  }, [notificar]);
 
   const quitarTutoria = useCallback(async (id) => {
     if (firebaseActivo) {
-      try { await deleteDoc(doc(db, 'tutorias', id)); setAviso(null); }
+      try { await deleteDoc(doc(db, 'tutorias', id)); setAviso(null); notificar('Tutoría quitada', '', 'info'); }
       catch (err) { setAviso(explicarError(err, 'quitar la tutoría')); }
       return;
     }
     setTutorias((prev) => { const t = prev.filter((x) => x.id !== id); guardarLocal(CLAVE_DEMO, t); return t; });
-  }, []);
+    notificar('Tutoría quitada', '', 'info');
+  }, [notificar]);
 
   const tutoriaDe = useMemo(() => new Map(tutorias.map((t) => [t.matriculaId, t])), [tutorias]);
 
   const valor = { datos, errorDatos, usuario, entrar, salir, tutorias, tutoriaDe, asignarTutoria, asignarVarias, actualizarTutoria, quitarTutoria,
-    guardando, aviso, cerrarAviso: () => setAviso(null), firebaseActivo };
+    guardando, aviso, cerrarAviso: () => setAviso(null), notificaciones, descartarNotificacion, firebaseActivo };
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
 
