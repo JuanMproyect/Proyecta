@@ -5,7 +5,7 @@ import { Encabezado, LeyendaNota, NotaBar, Riesgo } from '../components/ui.jsx';
 
 export default function Estudiante() {
   const { id } = useParams();
-  const { datos, tutoriaDe, asignarTutoria } = useEstado();
+  const { datos, tutoriaDe, asignarTutoria, guardando } = useEstado();
   const e = datos.porId.get(Number(id));
   const [tutorias, setTutorias] = useState(4);
   const [asistenciaExtra, setAsistenciaExtra] = useState(0);
@@ -76,7 +76,7 @@ export default function Estudiante() {
           </p>
           <div style={{ marginTop: 16, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             {t ? <span className="aviso">Tutoría {t.estado.toLowerCase()} ({t.sesiones} sesiones).</span>
-              : <button type="button" className="boton" onClick={() => asignarTutoria(e, Math.max(1, tutorias))}>Asignar {Math.max(1, tutorias)} sesiones de tutoría</button>}
+              : <button type="button" className="boton" disabled={guardando.has(e.id)} onClick={() => asignarTutoria(e, Math.max(1, tutorias))}>{guardando.has(e.id) ? 'Guardando…' : `Asignar ${Math.max(1, tutorias)} sesiones de tutoría`}</button>}
             <Link className="boton secundario" to="/tutorias">Ver tutorías</Link>
           </div>
         </section>
