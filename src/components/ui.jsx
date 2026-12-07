@@ -1,4 +1,6 @@
 // Componentes visuales compartidos
+import { useEffect, useId, useRef, useState } from 'react';
+import { OverlayTrigger, Tooltip } from 'react-bootstrap';
 import { useEstado } from '../estado.jsx';
 
 const ICONOS = {
@@ -13,32 +15,95 @@ export function Riesgo({ nivel }) {
   return <span className={`riesgo ${nivel}`}>{ICONOS[nivel]}{TEXTO[nivel]}</span>;
 }
 
-/** Barra de nota 0–100: lo ya ganado (sólido), la estimación (punto) con su margen de error y la línea de 65. */
+/** true cuando la pantalla es de teléfono (menos de 768 px de ancho). */
+export function useMovil() {
+  const consulta = '(max-width: 767.98px)';
+  const [movil, setMovil] = useState(() => typeof window !== 'undefined' && window.matchMedia(consulta).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(consulta);
+    const cambio = () => setMovil(mq.matches);
+    mq.addEventListener('change', cambio);
+    return () => mq.removeEventListener('change', cambio);
+  }, []);
+  return movil;
+}
+
+const AVISO_NIVEL = {
+  alto: 'Debajo de 65: en riesgo de reprobar.',
+  medio: 'Entre 65 y 74: aprobaría, pero con poco margen.',
+  bajo: '75 o más: va bien.',
+};
+
+/** Parte de la barra que muestra un globo de ayuda al pasar el cursor (o al tocarla en el teléfono). */
+function Zona({ globo, className, style, enfocable = false }) {
+  const id = useId();
+  return (
+    <OverlayTrigger placement="top" delay={{ show: 40, hide: 0 }}
+      overlay={<Tooltip id={`globo${id}`} className="globo-nota">{globo}</Tooltip>}>
+      <div className={className} style={style} tabIndex={enfocable ? 0 : undefined} />
+    </OverlayTrigger>
+  );
+}
+
+/**
+ * Barra de nota de 0 a 100:
+ *  - verde sólido: puntos ya ganados hasta la semana 5;
+ *  - rayado del color del riesgo: lo que se estima que ganará de la semana 6 a la 11;
+ *  - perilla: la nota final estimada (con margen ± error del modelo en la versión grande);
+ *  - línea: la nota mínima de 65.
+ * Cada parte explica lo que es al pasar el cursor.
+ */
 export function NotaBar({ est, grande = false, simulada }) {
   const { datos } = useEstado();
+  const tactil = useRef(false);
   const mae = datos?.meta.maeModelo ?? 6;
   const valor = simulada ?? est.estimada;
   const nivel = valor < 65 ? 'alto' : valor < 75 ? 'medio' : 'bajo';
   const lo = Math.max(0, valor - mae), hi = Math.min(100, valor + mae);
+  const ganado = Math.min(100, est.puntos5);
+  const porGanar = Math.max(0, valor - ganado);
+  const n0 = (x) => x.toFixed(0), n1 = (x) => x.toFixed(1);
+
   return (
-    <div className={`notabar${grande ? ' grande' : ''}`} role="img"
-      aria-label={`Lleva ${est.puntos5.toFixed(1)} puntos ganados. Nota final estimada ${valor.toFixed(0)}, entre ${lo.toFixed(0)} y ${hi.toFixed(0)}.`}>
+    <div className={`notabar ${nivel}${grande ? ' grande' : ''}`} role="img"
+      aria-label={`Lleva ${n1(est.puntos5)} puntos ganados. Nota final estimada ${n0(valor)}, entre ${n0(lo)} y ${n0(hi)}. Nota mínima 65.`}
+      onPointerDown={(e) => { tactil.current = e.pointerType !== 'mouse'; }}
+      onClick={(e) => { if (tactil.current) e.stopPropagation(); }}>
       <div className="riel" />
-      <div className="ganado" style={{ width: `${Math.min(100, est.puntos5)}%` }} />
-      <div className="rango" style={{ left: `${lo}%`, width: `${hi - lo}%`, background: COLOR_RIESGO[nivel] }} />
-      <div className="minima" style={{ left: '65%' }} />
-      <div className="punto" style={{ left: `${valor}%`, background: COLOR_RIESGO[nivel] }} />
+      <div className="relleno ganado" style={{ width: `${ganado}%` }} />
+      {porGanar > 0 && <div className="relleno por-ganar" style={{ left: `${ganado}%`, width: `${porGanar}%` }} />}
+      {grande && <div className="margen" style={{ left: `${lo}%`, width: `${hi - lo}%` }} />}
+      <div className="minima" style={{ left: '65%' }}><span>65</span></div>
+      <div className="perilla" style={{ left: `${valor}%` }} />
+
+      {/* zonas sensibles al cursor, más grandes que lo que se dibuja */}
+      <Zona className="zona zona-ganado" style={{ left: 0, width: `${ganado}%` }}
+        globo={<><strong>Puntos ya ganados: {n1(est.puntos5)}</strong><span>De {n1(est.posibles5)} puntos posibles hasta la semana 5{est.pct5 != null ? ` (${n0(100 * est.pct5)} %)` : ''}. El período completo vale 100 puntos.</span></>} />
+      {porGanar > 0 && (
+        <Zona className="zona" style={{ left: `${ganado}%`, width: `${porGanar}%` }}
+          globo={<><strong>Lo que se estima que ganará: +{n1(porGanar)}</strong><span>Puntos que le faltan entre las semanas 6 y 11 para llegar a la nota estimada{simulada !== undefined ? ', con el apoyo simulado' : ''}.</span></>} />
+      )}
+      <Zona className="zona minima-zona" style={{ left: '65%' }}
+        globo={<><strong>Nota mínima para aprobar: 65</strong><span>Quien queda a la izquierda de esta línea reprobaría.</span></>} />
+      <Zona className="zona perilla-zona" style={{ left: `${valor}%` }} enfocable
+        globo={<><strong>{simulada !== undefined ? 'Nota estimada con el apoyo' : 'Nota final estimada'}: {n0(valor)}</strong>
+          <span>Puede quedar entre {n0(lo)} y {n0(hi)} (± {n1(mae)} puntos, el error promedio del modelo).</span>
+          <span className={`globo-nivel ${nivel}`}>{AVISO_NIVEL[nivel]}</span></>} />
     </div>
   );
 }
 
-export function LeyendaNota() {
+export function LeyendaNota({ conMargen = false }) {
   const { datos } = useEstado();
   return (
     <div className="leyenda-nota">
-      <span><i style={{ background: 'var(--pizarra-2)' }} />Puntos ya ganados (de 100)</span>
-      <span><i style={{ background: 'var(--alto)', opacity: 0.35, height: 10 }} />Nota final estimada ± {datos?.meta.maeModelo.toFixed(1)} puntos (error promedio del modelo)</span>
-      <span><i style={{ background: 'var(--tinta)', width: 2, height: 12 }} />Nota mínima 65</span>
+      <span><i className="m-ganado" />Puntos ya ganados</span>
+      <span><i className="m-por-ganar" />Lo que se estima que ganará</span>
+      <span><i className="m-perilla" />Nota final estimada</span>
+      {conMargen && <span><i className="m-margen" />Margen ± {datos?.meta.maeModelo.toFixed(1)} (error promedio)</span>}
+      <span><i className="m-minima" />Nota mínima 65</span>
+      <span className="muted d-none d-md-inline-flex">Pasa el cursor sobre la barra para ver los números.</span>
+      <span className="muted d-md-none">Toca la barra para ver los números.</span>
     </div>
   );
 }
