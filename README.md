@@ -1,5 +1,7 @@
 # PROYECTA – Estimación de la nota final para la asignación de tutorías
 
+![ESTADO](https://img.shields.io/badge/ESTADO-COMPLETADO-brightgreen) ![React](https://img.shields.io/badge/React-v19-blue) ![Vite](https://img.shields.io/badge/Vite-v8-blue) ![React Router](https://img.shields.io/badge/React_Router-v7-blue) ![Bootstrap](https://img.shields.io/badge/Bootstrap-v5.3_%2B_React--Bootstrap-blue) ![Recharts](https://img.shields.io/badge/Recharts-v3-blue) ![Lenguaje](https://img.shields.io/badge/Lenguaje-JavaScript_%28JSX%29-blue) ![Firebase](https://img.shields.io/badge/Firebase-Hosting_%7C_Authentication_%7C_Firestore-blue) ![Base de Datos](https://img.shields.io/badge/Base_de_Datos-SQL_Server-blue) ![ETL](https://img.shields.io/badge/ETL-SSIS_%28Visual_Studio%29-blue) ![Modelo](https://img.shields.io/badge/Modelo-KNIME_%7C_Gradient_Boosted_Trees-blue) ![Tablero](https://img.shields.io/badge/Tablero-Power_BI-blue) ![Datos](https://img.shields.io/badge/Datos-Python_%28pandas%29-blue) ![IDE](https://img.shields.io/badge/IDE-Visual_Studio_Code_%7C_Visual_Studio-blue)
+
 Aplicación web del proyecto final de **Ciencia de Datos II** (CEUTEC, San Pedro Sula).
 Al cierre de la semana 5 (I Parcial) muestra la **nota final estimada** de cada estudiante en cada asignatura, marca a quienes están en riesgo de reprobar (nota estimada menor a 65) y permite **asignar tutorías** a tiempo.
 
@@ -36,10 +38,6 @@ La web publica las estimaciones del período (una "foto" al cierre de la semana 
 | Estudiante | Detalle de la estimación y simulador "¿Qué pasa si…?" (tutorías y asistencia) |
 | Tutorías | Cola priorizada, tutorías asignadas, tutores necesarios por área y descarga CSV |
 | Cómo se estima | Comparación de los métodos (MAE, RMSE, R², detección) |
-
-## Tecnologías
-
-React 19 · Vite 8 · React Router 7 · Recharts 3 · Firebase 13 (Authentication, Cloud Firestore, Hosting)
 
 ## Ejecutar en tu computadora
 
